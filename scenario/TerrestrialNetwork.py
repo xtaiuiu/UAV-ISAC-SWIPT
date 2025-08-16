@@ -1,0 +1,57 @@
+# Description: This module defines a class for simulating terrestrial network characteristics.
+# The terrestrial network is a circular network with a radius of ''radius'' and bandwidth.
+import matplotlib.pyplot as plt
+from matplotlib.patches import Circle
+
+
+class TerrestrialNetwork():
+    def __init__(self, IU_set, EH_set, radius, bandwidth):
+        self.IU_set = IU_set  # a set of information users
+        self.EH_set = EH_set  # a set of energy harvesting users
+        self.coverage_area = radius  # in meters
+        self.bandwidth = bandwidth  # in Mbps
+
+
+
+    def draw(self):
+        # Create figure and axis
+        fig, ax = plt.subplots(figsize=(10, 8))
+
+        # Draw network coverage area
+        circle = Circle((0, 0), self.coverage_area, color='blue', fill=False, linestyle='--', label='Coverage Area')
+        ax.add_patch(circle)
+
+        # Draw IU users (Information Users)
+        iu_x = [iu.x for iu in self.IU_set]
+        iu_y = [iu.y for iu in self.IU_set]
+        ax.scatter(iu_x, iu_y, marker='H', color='black', s=100, label='IU Users')
+
+        # Draw EH users (Energy Harvesting Users)
+        if self.EH_set:
+            eh_x = [eh.x for eh in self.EH_set]
+            eh_y = [eh.y for eh in self.EH_set]
+            battery_levels = [eh.energy_remaining / eh.battery_capacity for eh in self.EH_set]
+
+            # Create scatter plot with color map for battery levels
+            scatter = ax.scatter(eh_x, eh_y, c=battery_levels, cmap='viridis', marker='s',
+                                 s=100, label='EH Users', edgecolors='black')
+
+            # Add colorbar for battery levels
+            cbar = plt.colorbar(scatter, ax=ax)
+            cbar.set_label('Battery Level (%)')
+
+        # Set plot limits with some padding
+        padding = max(1, self.coverage_area * 0.1)  # 10% padding or 1m, whichever is larger
+        ax.set_xlim(-self.coverage_area - padding, self.coverage_area + padding)
+        ax.set_ylim(-self.coverage_area - padding, self.coverage_area + padding)
+
+        # Add grid, labels, and legend
+        ax.grid(True, linestyle='--', alpha=0.7)
+        ax.set_xlabel('X Coordinate (m)')
+        ax.set_ylabel('Y Coordinate (m)')
+        ax.set_title('Terrestrial Network Coverage and User Distribution')
+        ax.legend(loc='upper right')
+        ax.set_aspect('equal', 'box')
+
+        plt.tight_layout()
+        plt.show()
