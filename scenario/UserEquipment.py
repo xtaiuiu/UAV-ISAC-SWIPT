@@ -34,3 +34,4 @@ class EnergyUser(User):
         self.battery_capacity = battery_capacity
         self.energy_remaining = energy_remaining
 
+

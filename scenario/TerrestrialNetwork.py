@@ -24,7 +24,7 @@ class TerrestrialNetwork():
         # Draw IU users (Information Users)
         iu_x = [iu.x for iu in self.IU_set]
         iu_y = [iu.y for iu in self.IU_set]
-        ax.scatter(iu_x, iu_y, marker='H', color='black', s=100, label='IU Users')
+        ax.scatter(iu_x, iu_y, marker='H', color='blue', s=150, label='IU Users')
 
         # Draw EH users (Energy Harvesting Users)
         if self.EH_set:
@@ -33,8 +33,8 @@ class TerrestrialNetwork():
             battery_levels = [eh.energy_remaining / eh.battery_capacity for eh in self.EH_set]
 
             # Create scatter plot with color map for battery levels
-            scatter = ax.scatter(eh_x, eh_y, c=battery_levels, cmap='viridis', marker='s',
-                                 s=100, label='EH Users', edgecolors='black')
+            scatter = ax.scatter(eh_x, eh_y, c=battery_levels, cmap='gray_r', vmin=0, vmax=1, marker='s',
+                                 s=50, label='EH Users', edgecolors='black')
 
             # Add colorbar for battery levels
             cbar = plt.colorbar(scatter, ax=ax)
@@ -46,7 +46,7 @@ class TerrestrialNetwork():
         ax.set_ylim(-self.coverage_area - padding, self.coverage_area + padding)
 
         # Add grid, labels, and legend
-        ax.grid(True, linestyle='--', alpha=0.7)
+        # ax.grid(True, linestyle='--', alpha=0.7)
         ax.set_xlabel('X Coordinate (m)')
         ax.set_ylabel('Y Coordinate (m)')
         ax.set_title('Terrestrial Network Coverage and User Distribution')
@@ -54,4 +54,4 @@ class TerrestrialNetwork():
         ax.set_aspect('equal', 'box')
 
         plt.tight_layout()
-        plt.show()
+        return fig, ax
