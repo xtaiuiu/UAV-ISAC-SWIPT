@@ -10,7 +10,8 @@ from scenario.UAV import UAV
 from scenario.UserEquipment import EnergyUser, InformationUser
 
 
-def create_scenario(radius, n_IUs, n_EHs, bandwidth=20, battery_capacity=1000, P_max=1.0):
+def create_scenario(radius, n_IUs, n_EHs, bandwidth=20, battery_capacity=1000, P_max=1.0,
+                   T_s=None, N_s=None, g_0=None, N_0=None):
     """
     Create a scenario with a terrestrial network and a UAV.
     
@@ -21,13 +22,18 @@ def create_scenario(radius, n_IUs, n_EHs, bandwidth=20, battery_capacity=1000, P
         bandwidth (float, optional): Network bandwidth in MHz. Defaults to 20.
         battery_capacity (float, optional): Battery capacity of EH users in mAh. Defaults to 1000 mAh.
         P_max (float, optional): Maximum transmit power of the UAV in Watts. Defaults to 1.0.
+        T_s (float, optional): Duration of a timeslot in seconds. Defaults to SimulationConfig.T_s
+        N_s (int, optional): Total number of timeslots. Defaults to SimulationConfig.N_s
+        g_0 (float, optional): Channel power gain at 1m (linear scale). Defaults to SimulationConfig.g_0
+        N_0 (float, optional): Noise power density (W/Hz). Defaults to SimulationConfig.N_0
         
     Returns:
         Scenario: A Scenario object containing the UAV and terrestrial network
     """
     # Create IUs (distributed in [0, radius/4])
     iu_set = []
-    for _ in range(n_IUs):
+    # Generate near information users (distributed in [0, radius/4])
+    for _ in range(int(n_IUs/2)):
         # Generate random angle and radius within [0, radius/4]
         r = random.uniform(0, radius / 4)
         theta = random.uniform(0, 2 * math.pi)
@@ -38,6 +44,55 @@ def create_scenario(radius, n_IUs, n_EHs, bandwidth=20, battery_capacity=1000, P
         g = np.random.rayleigh()
         iu = InformationUser(g=g, x=x, y=y)
         iu_set.append(iu)
+    # Generate far information users (distributed in [radius/3, 2*radius/3])
+    for _ in range(int(n_IUs/2)):
+        # Generate random angle and radius within [radius/3, 2*radius/3]
+        r = random.uniform(radius/3, 2*radius / 3)
+        theta = random.uniform(0, 2 * math.pi)
+        x = r * math.cos(theta)
+        y = r * math.sin(theta)
+
+        # Create IU with random small-scale fading (Rayleigh distributed)
+        g = np.random.rayleigh()
+        iu = InformationUser(g=g, x=x, y=y)
+        iu_set.append(iu)
+
+
+    # Helper function to calculate distance between two points
+    def distance(p1, p2):
+        return math.sqrt((p1.x - p2.x)**2 + (p1.y - p2.y)**2)
+    
+    # Pair near and far IUs using minimum distance principle
+    K = len(iu_set)
+    half_K = K // 2
+    
+    # Split into near and far IUs
+    near_ius = iu_set[:half_K]
+    far_ius = iu_set[half_K:]
+    
+    # Create a new list for reordered far IUs
+    reordered_far_ius = []
+    used_indices = set()
+    
+    # For each near IU, find the closest unused far IU
+    for near_iu in near_ius:
+        min_dist = float('inf')
+        best_idx = -1
+        
+        for i, far_iu in enumerate(far_ius):
+            if i in used_indices:
+                continue
+            dist = math.sqrt((near_iu.x - far_iu.x)**2 + (near_iu.y - far_iu.y)**2)
+            if dist < min_dist:
+                min_dist = dist
+                best_idx = i
+        
+        if best_idx != -1:
+            reordered_far_ius.append(far_ius[best_idx])
+            used_indices.add(best_idx)
+    
+    # Update the iu_set with reordered far IUs
+    iu_set = near_ius + reordered_far_ius
 
     # Create EHs (distributed in [0, radius])
     eh_set = []
@@ -74,15 +129,20 @@ def create_scenario(radius, n_IUs, n_EHs, bandwidth=20, battery_capacity=1000, P
     z_curr = random.uniform(50, 200)  # Altitude between 50m and 200m
 
     # Random beamwidth angle (in radians)
-    theta = random.uniform(0, 0.5 * math.pi)
+    theta = random.uniform(math.pi/6, math.pi/3)
+
+    # Random maximum flying speed (in m/s)
+    v_max = random.uniform(10, 20)
 
     # Create UAV
     uav = UAV(x_prev=x_prev, y_prev=y_prev, z_prev=z_prev,
               x=x_curr, y=y_curr, z=z_curr,
-              theta=theta, P_max=P_max)
+              theta=theta, P_max=P_max, v_max=v_max)
 
     # Create and return the scenario
-    return Scenario(uav=uav, tn=tn)
+    return Scenario(uav=uav, tn=tn, 
+                   T_s=T_s, N_s=N_s, 
+                   g_0=g_0, N_0=N_0)
 
 def save_scenario(sc, filename):
     with open(filename, 'wb') as f:
@@ -94,7 +154,7 @@ def load_scenario(filename):
 
 if __name__ == '__main__':
     radius = 1000
-    n_IU = 5
+    n_IU = 10
     n_EH = 50
     sc = create_scenario(radius, n_IU, n_EH)
     sc.draw_scenario()

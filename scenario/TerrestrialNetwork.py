@@ -22,9 +22,24 @@ class TerrestrialNetwork():
         ax.add_patch(circle)
 
         # Draw IU users (Information Users)
-        iu_x = [iu.x for iu in self.IU_set]
-        iu_y = [iu.y for iu in self.IU_set]
-        ax.scatter(iu_x, iu_y, marker='H', color='blue', s=150, label='IU Users')
+        K = len(self.IU_set)
+        half_K = K // 2
+        
+        # Draw near IUs (first half) with 'H' marker
+        near_iu_x = [self.IU_set[i].x for i in range(half_K)]
+        near_iu_y = [self.IU_set[i].y for i in range(half_K)]
+        ax.scatter(near_iu_x, near_iu_y, marker='H', color='blue', s=150, label='Near IUs')
+        
+        # Draw far IUs (second half) with 'd' marker
+        far_iu_x = [self.IU_set[i].x for i in range(half_K, K)]
+        far_iu_y = [self.IU_set[i].y for i in range(half_K, K)]
+        ax.scatter(far_iu_x, far_iu_y, marker='d', color='blue', s=150, label='Far IUs')
+        
+        # Draw dashed lines connecting corresponding near and far users
+        for k in range(half_K):
+            ax.plot([near_iu_x[k], far_iu_x[k]], 
+                    [near_iu_y[k], far_iu_y[k]], 
+                    'b--', alpha=0.5, linewidth=1)
 
         # Draw EH users (Energy Harvesting Users)
         if self.EH_set:

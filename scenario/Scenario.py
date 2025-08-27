@@ -1,15 +1,31 @@
 # class for the entire scenario
 import matplotlib.pyplot as plt
+from .config import SimulationConfig
 
-class Scenario:
-    def __init__(self, uav, tn):
+# The class for the scenario
+class Scenario():
+    def __init__(self, uav, tn, 
+                 T_s=None, N_s=None, 
+                 g_0=None, N_0=None):
         """
-        init function
-        :param uav: the UAV
-        :param tn: the terrestrial network
+        Initialize a simulation scenario.
+        
+        Args:
+            uav: UAV instance
+            tn: TerrestrialNetwork instance
+            T_s: Duration of a timeslot (s). Default from SimulationConfig.
+            N_s: Total number of timeslots. Default from SimulationConfig.
+            g_0: Channel power gain at 1m (linear scale). Default from SimulationConfig.
+            N_0: Noise power density (W/Hz). Default from SimulationConfig.
         """
         self.uav = uav
         self.tn = tn
+        
+        # Simulation parameters with defaults from SimulationConfig
+        self.T_s = T_s if T_s is not None else SimulationConfig.T_s
+        self.N_s = N_s if N_s is not None else SimulationConfig.N_s
+        self.g_0 = g_0 if g_0 is not None else SimulationConfig.g_0
+        self.N_0 = N_0 if N_0 is not None else SimulationConfig.N_0
         
     def draw_scenario(self):
         """
